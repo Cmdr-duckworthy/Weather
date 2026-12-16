@@ -59,7 +59,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 
 <div id="forecast" role="tabpanel" aria-labelledby="tabF">
 <style>
-.now{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:2px 0 20px}
+.now{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 20px}
+#sky{flex:none;padding-right:4px}
 .cond{font-size:30px;font-weight:700;line-height:1.15;margin:0}
 .temp{font-size:64px;font-weight:300;line-height:1;margin:10px 0 0}
 .stats{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
@@ -150,7 +151,7 @@ const icon=(k,s)=>{const sun='<circle cx="12" cy="12" r="5" fill="#FFD15C"/><g s
  fog='<path d="M5 21h14M7 23.5h10" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
  cloud=y=>`<path transform="translate(0 ${y})" d="${C}" fill="#fff"/>`;
  const b={sun,moon,partly:`<g transform="translate(5 -4) scale(.7)">${sun}</g>${cloud(1)}`,partlyN:`<g transform="translate(6 -4) scale(.65)">${moon}</g>${cloud(1)}`,cloud:cloud(0),fog:cloud(-3)+fog,rain:cloud(-2)+drops,snow:cloud(-2)+flakes,storm:cloud(-3)+'<path d="M13 16l-3 4h3l-1 4 4-5h-3l1-3z" fill="#FFD15C"/>'}[k];
- return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${b}</svg>`;};
+ return `<svg width="${s}" height="${s}" viewBox="-1 -3 26 28" overflow="visible" aria-hidden="true">${b}</svg>`;};
 const kindOf=(c,day)=>c===0?(day?'sun':'moon'):c<=2?(day?'partly':'partlyN'):c===3?'cloud':c<=48?'fog':c<=67||(c>=80&&c<=82)?'rain':c<=77||c===85||c===86?'snow':'storm';
 const word=(c,day)=>c===0?(day?'Clear sky':'Clear night'):c===1?'Mostly clear':c===2?'Partly cloudy':c===3?'Overcast':c<=48?'Fog':c<=57?'Drizzle':c<=67?'Rain':c<=77?'Snow':c<=82?'Showers':c<=86?'Snow showers':'Thunderstorm';
 const DIR=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
@@ -163,7 +164,7 @@ $('tabM').onclick=()=>{showTab(true);history.replaceState(null,'','#map');};
 // where: {mode:'here'} or {mode:'place',name,lat,lon}
 let where=store.get('where',{mode:'here'}),saved=store.get('saved',[]),spot=null;
 const getHere=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('none'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),no,{maximumAge:600000,timeout:12000,enableHighAccuracy:false});});
-async function placeName(lat,lon){try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);const d=await r.json();return d.city||d.locality||d.principalSubdivision||'';}catch{return '';}}
+async function placeName(lat,lon){try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);const d=await r.json();return d.locality||d.city||d.principalSubdivision||'';}catch{return '';}}
 
 async function load(){
  $('status').textContent='';
@@ -219,7 +220,7 @@ const CAPS=[['Sydney',-33.87,151.21,'l'],['Canberra',-35.28,149.13,'b'],['Melbou
 const RC=['#9AD8FF','#4FA3E0','#1E6FD9'];
 let mapData=null,layer=store.get('layer','rain');
 async function loadMap(){
- if(spot){const [x,y]=proj(spot.lat,spot.lon),inside=x>0&&x<340&&y>0&&y<300;$('me').hidden=!inside;$('me').setAttribute('transform',`translate(${x} ${y})`);}
+ if(spot){const [x,y]=proj(spot.lat,spot.lon),inside=x>0&&x<340&&y>0&&y<300,me=$('me');if(inside)me.removeAttribute('hidden');else me.setAttribute('hidden','');me.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);}
  if(mapData)return drawLayer();
  $('mstatus').textContent='Loading the map';
  try{
@@ -239,7 +240,9 @@ const LAYERS={
 };
 const KEYS={rain:`<span><i style="background:${RC[0]}"></i>Light</span><span><i style="background:${RC[1]}"></i>Moderate</span><span><i style="background:${RC[2]}"></i>Heavy</span>`,
  wind:'<span>Arrows point where the wind blows. Longer and brighter is stronger.</span>',temp:"<span>Today's top temperature in each capital city.</span>"};
-function drawLayer(){document.querySelectorAll('#layers button').forEach(b=>b.setAttribute('aria-selected',b.dataset.l===layer));$('key').innerHTML=KEYS[layer];if(mapData)$('layer').innerHTML=LAYERS[layer]();}
+function drawLayer(){document.querySelectorAll('#layers button').forEach(b=>b.setAttribute('aria-selected',b.dataset.l===layer));if(!mapData){$('key').innerHTML=KEYS[layer];return;}
+ const dry=layer==='rain'&&!mapData.grid.some(d=>(d.current?.precipitation||0)>=.1);
+ $('key').innerHTML=dry?'<span>No rain falling anywhere on the map right now.</span>':KEYS[layer];$('layer').innerHTML=LAYERS[layer]();}
 $('layers').onclick=e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;store.set('layer',layer);drawLayer();};
 
 // start: show the last forecast at once, then refresh
