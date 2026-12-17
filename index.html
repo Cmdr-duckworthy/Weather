@@ -11,23 +11,31 @@
 <title>Weather</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{color-scheme:dark;--bg:#2C2C2E;--ink:#fff;--soft:#FFFFFFB3;--line:#FFFFFF26;--field:#FFFFFF1A}
+:root{color-scheme:dark;--bg:#2C2C2E;--ink:#fff;--soft:#FFFFFFB3;--line:#FFFFFF26;--field:#FFFFFF1A;--ease:cubic-bezier(.2,.9,.25,1)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
-main{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}
-h2{font-size:17px;font-weight:600;margin:0 0 12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:0 auto;padding:0 20px calc(28px + env(safe-area-inset-bottom))}
+h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0 0 12px}
 section{border-top:1px solid var(--line);padding:18px 0}
 [hidden]{display:none!important}
 .num{font-variant-numeric:tabular-nums}
-button{font-family:inherit}
-.seg{display:flex;gap:4px;padding:3px;border-radius:9px;background:var(--field)}
-.seg button{flex:1;font-size:15px;font-weight:600;color:var(--soft);background:none;border:0;border-radius:7px;height:36px;cursor:pointer}
-.seg button[aria-selected=true]{background:#FFFFFF33;color:var(--ink)}
+button{font-family:inherit;touch-action:manipulation}
+/* frosted tab bar: content scrolls under it; a soft edge shows only once something is underneath */
+.topbar{position:sticky;top:0;z-index:1000;margin:0 -20px 22px;padding:calc(10px + env(safe-area-inset-top)) 20px 10px;background:#2C2C2EB8;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);transition:box-shadow .25s}
+.topbar.edge{box-shadow:0 1px 0 #FFFFFF14,0 8px 16px -12px #000}
+/* segmented control with a thumb that slides to the chosen option */
+.seg{position:relative;display:flex;gap:4px;padding:3px;border-radius:9px;background:var(--field)}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px - (var(--n) - 1) * 4px) / var(--n));border-radius:7px;background:#FFFFFF33;box-shadow:0 1px 3px #0000004D;transform:translateX(calc(var(--i,0) * (100% + 4px)));transition:transform .32s var(--ease)}
+.seg button{position:relative;flex:1;font-size:15px;font-weight:600;color:var(--soft);background:none;border:0;border-radius:7px;height:36px;cursor:pointer;transition:color .2s}
+.seg button[aria-selected=true]{color:var(--ink)}
+/* feedback on press, not on release */
+.seg button:active,.change:active,#picker li button:active,.radarbar button:active,#locate:active{transform:scale(.96);transition:transform .1s ease-out}
 button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .note{font-size:13px;color:var(--soft);margin:8px 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.topbar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
 <body>
@@ -36,9 +44,11 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
  <linearGradient id="warmFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD15C" stop-opacity=".28"/><stop offset="1" stop-color="#7FD1FF" stop-opacity="0"/></linearGradient>
 </defs></svg>
 <main>
-<div class="seg" role="tablist" aria-label="View" style="margin-bottom:22px">
+<div class="topbar" id="topbar">
+<div class="seg" id="tabs" role="tablist" aria-label="View" style="--n:2">
  <button id="tabF" role="tab" aria-selected="true" aria-controls="forecast" type="button">Forecast</button>
  <button id="tabM" role="tab" aria-selected="false" aria-controls="mapview" type="button">Map</button>
+</div>
 </div>
 
 <style>
@@ -66,27 +76,31 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 <style>
 .now{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 20px}
 #sky{flex:none;padding-right:4px}
-.cond{font-size:30px;font-weight:700;line-height:1.15;margin:0}
-.temp{font-size:64px;font-weight:300;line-height:1;margin:10px 0 0}
+.cond{font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.015em;margin:0}
+.temp{font-size:76px;font-weight:200;line-height:1;letter-spacing:-.035em;margin:8px 0 0 -3px}
 .stats{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
 .stats li::before{content:"• "}
 .stats b{font-weight:700}
 .stats .gap{display:inline-block;width:16px}
 .hours{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .hours::-webkit-scrollbar{display:none}
-.h{flex:0 0 56px;scroll-snap-align:start;display:grid;justify-items:center;gap:6px}
+.h{flex:0 0 56px;scroll-snap-align:start;display:grid;justify-items:center;gap:4px}
 .h small{font-size:13px;color:var(--soft)}
+.h small.hnow{color:var(--ink);font-weight:600}
+.h i{font-size:11px;line-height:14px;font-weight:600;font-style:normal;color:#9AD8FF;height:14px}
 .h b{font-size:15px;font-weight:600}
-.day{display:grid;grid-template-columns:3.6em 30px 2.6em minmax(0,1fr) 2.4em 3em 14px;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;font:inherit;color:inherit;text-align:left;background:none;border:0;border-top:1px solid var(--line);cursor:pointer}
+.day{display:grid;grid-template-columns:3.6em 30px 2.6em minmax(0,1fr) 2.4em 3em 14px;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;font:inherit;color:inherit;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;cursor:pointer;transition:background-color .25s}
+.day:active{background:#FFFFFF12;transition:none}
 .day:first-child{border-top:0}
 .day b{font-weight:600}
 .day .lo{color:var(--soft);text-align:right}
 .day .hi{font-weight:600;text-align:right}
 .day .p{font-size:13px;color:#9AD8FF;font-weight:600}
 .day .spark{width:100%;height:24px;display:block}
-.day .chev{transition:transform .2s;opacity:.6}
+.day .chev{transition:transform .3s var(--ease);opacity:.6}
 .day[aria-expanded=true] .chev{transform:rotate(90deg)}
-.dd{padding:4px 0 16px}
+.dd{padding:4px 0 16px;transform-origin:top;animation:ddIn .32s var(--ease)}
+@keyframes ddIn{from{opacity:0;transform:translateY(-8px) scaleY(.96)}}
 .dd .big{width:100%;height:auto;display:block;margin:2px 0 12px}
 .dd .big text{font:11px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;fill:#FFFFFFB3}
 .dd .big .v{font-weight:700;fill:#fff;font-size:12px}
@@ -108,6 +122,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
  <li>Feels like: <b class="num" id="feel">-</b></li>
  <li>Wind: <b class="num" id="wind">-</b></li>
  <li>Rain: <b class="num" id="rain">-</b></li>
+ <li id="uvLi" hidden>UV: <b class="num" id="uv"></b></li>
+ <li id="aqLi" hidden>Air quality: <b class="num" id="aq"></b></li>
 </ul>
 <section aria-labelledby="hT">
  <h2 id="hT">Next hours</h2>
@@ -122,7 +138,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 
 <div id="mapview" role="tabpanel" aria-labelledby="tabM" hidden>
 <style>
-#mapwrap{position:relative;margin:16px 0 10px;border-radius:12px;overflow:hidden;background:#1d1d1f;height:max(360px,calc(100svh - 330px))}
+#mapwrap{position:relative;z-index:0;margin:16px 0 10px;border-radius:12px;overflow:hidden;background:#1d1d1f;height:max(360px,calc(100svh - 330px))}
 #map{position:absolute;inset:0;background:#1d1d1f}
 .leaflet-container{font:inherit;background:#1d1d1f}
 .basemap{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.45)}
@@ -146,7 +162,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 .key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;color:var(--soft);margin:0}
 .key .ramp{display:inline-block;width:120px;height:8px;border-radius:4px;vertical-align:middle;margin:0 8px}
 </style>
-<div class="seg" role="tablist" aria-label="Map layer" id="layers" style="margin-top:18px">
+<div class="seg" role="tablist" aria-label="Map layer" id="layers" style="margin-top:18px;--n:3">
  <button type="button" role="tab" data-l="rain" aria-selected="true">Rain</button>
  <button type="button" role="tab" data-l="wind" aria-selected="false">Wind</button>
  <button type="button" role="tab" data-l="temp" aria-selected="false">Temperature</button>
@@ -171,7 +187,6 @@ footer a{color:var(--soft)}
 <footer><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><span>Weather data: Open-Meteo</span></footer>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -193,14 +208,18 @@ const word=(c,day)=>c===0?(day?'Clear sky':'Clear night'):c===1?'Mostly clear':c
 const DIR=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
 
 // tabs
-function showTab(m){$('forecast').hidden=m;$('mapview').hidden=!m;$('tabF').setAttribute('aria-selected',!m);$('tabM').setAttribute('aria-selected',m);if(m)loadMap();}
+function showTab(m){$('forecast').hidden=m;$('mapview').hidden=!m;$('tabF').setAttribute('aria-selected',!m);$('tabM').setAttribute('aria-selected',m);$('tabs').style.setProperty('--i',m?1:0);if(m)loadMap();}
+addEventListener('scroll',()=>$('topbar').classList.toggle('edge',scrollY>4),{passive:true});
 $('tabF').onclick=()=>{showTab(false);history.replaceState(null,'',location.pathname);};
 $('tabM').onclick=()=>{showTab(true);history.replaceState(null,'','#map');};
 
 // where: {mode:'here'} or {mode:'place',name,lat,lon}
 let where=store.get('where',{mode:'here'}),saved=store.get('saved',[]),spot=null;
 const getHere=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('none'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),no,{maximumAge:600000,timeout:12000,enableHighAccuracy:false});});
-async function placeName(lat,lon){try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);const d=await r.json();return d.locality||d.city||d.principalSubdivision||'';}catch{return '';}}
+// town names, cached by rounded spot so the same place is looked up once (last 30 kept)
+const names=store.get('names',{});
+async function placeName(lat,lon){const k=lat+','+lon;if(names[k])return names[k];try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);const d=await r.json(),n=d.locality||d.city||d.principalSubdivision||'';if(n){names[k]=n;const ks=Object.keys(names);if(ks.length>30)delete names[ks[0]];store.set('names',names);}return n;}catch{return '';}}
+let lastLoad=0;
 
 async function load(){
  $('status').textContent='';
@@ -214,6 +233,7 @@ async function load(){
    if(name){spot.name=name;store.set('hereName',name);}
   }else{spot={lat:where.lat,lon:where.lon,name:where.name,here:false};await forecast(where.lat,where.lon);}
   $('where').textContent=(spot.name||'Here')+' now';
+  lastLoad=Date.now();
   if(map){const first=!meDot;placeMe(first);}
  }catch(e){
   if(e.message==='loc'){$('where').textContent='Location is off';$('status').textContent='Allow location for this site in Safari, or tap Change and search a city.';}
@@ -223,19 +243,31 @@ async function load(){
 
 async function forecast(lat,lon){
  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation,relative_humidity_2m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,precipitation_hours,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset&forecast_days=8&timezone=auto&timeformat=unixtime`;
- const r=await fetch(u);if(!r.ok)throw new Error('http');const d=await r.json();
- store.set('last',{d,name:spot?.name||''});draw(d);
+ const [r,aq]=await Promise.all([fetch(u),fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi`).then(x=>x.json()).catch(()=>null)]);
+ if(!r.ok)throw new Error('http');const d=await r.json();
+ d.aqi=aq?.current?.us_aqi??null;
+ store.set('last',{d,name:spot?.name||'',at:Date.now()});draw(d,Date.now());
 }
 
-function draw(d){
+let cur=null;
+const tFmt=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+const aqWord=a=>a<=50?'Good':a<=100?'Moderate':a<=150?'Unhealthy for sensitive groups':a<=200?'Unhealthy':a<=300?'Very unhealthy':'Hazardous';
+function draw(d,at){
+ cur=d;
+ if(at)$('status').textContent='Updated '+tFmt.format(new Date(at)).replace(' ','');
  const c=d.current,day=c.is_day===1,deg=v=>Math.round(v)+'°C',zone=d.timezone;
  $('cond').textContent=word(c.weather_code,day);$('temp').textContent=deg(c.temperature_2m);$('sky').innerHTML=icon(kindOf(c.weather_code,day),64);
  $('min').textContent=deg(d.daily.temperature_2m_min[0]);$('max').textContent=deg(d.daily.temperature_2m_max[0]);
  $('feel').textContent=deg(c.apparent_temperature);$('wind').textContent=Math.round(c.wind_speed_10m)+' km/h '+DIR(c.wind_direction_10m);
  $('rain').textContent=(d.daily.precipitation_sum[0]??0).toFixed(1)+' mm';
  const nowS=Date.now()/1000,H=d.hourly,hr=new Intl.DateTimeFormat(undefined,{hour:'numeric',timeZone:zone});
- const idx=H.time.map((t,i)=>i).filter(i=>H.time[i]>nowS).slice(0,24);
- $('hours').innerHTML=idx.map(i=>{const p=H.precipitation_probability?.[i];return `<div class="h"><small>${esc(hr.format(new Date(H.time[i]*1000)).replace(' ',''))}</small>${icon(kindOf(H.weather_code[i],H.is_day[i]===1),24)}<b class="num">${Math.round(H.temperature_2m[i])}°</b></div>`;}).join('');
+ const nowI=H.time.findIndex(t=>t>nowS),idx=nowI<0?[]:H.time.slice(nowI,nowI+24).map((t,j)=>nowI+j);
+ const pp=p=>`<i>${p>=20?p+'%':''}</i>`;
+ $('hours').innerHTML=`<div class="h"><small class="hnow">Now</small>${icon(kindOf(c.weather_code,day),24)}${pp(H.precipitation_probability?.[Math.max(0,nowI-1)]??0)}<b class="num">${Math.round(c.temperature_2m)}°</b></div>`
+  +idx.map(i=>`<div class="h"><small>${esc(hr.format(new Date(H.time[i]*1000)).replace(' ',''))}</small>${icon(kindOf(H.weather_code[i],H.is_day[i]===1),24)}${pp(H.precipitation_probability?.[i]??0)}<b class="num">${Math.round(H.temperature_2m[i])}°</b></div>`).join('');
+ const uvNow=H.uv_index?.[Math.max(0,nowI-1)];
+ $('uvLi').hidden=uvNow==null;if(uvNow!=null)$('uv').textContent=Math.round(uvNow)+' '+uvWord(uvNow);
+ $('aqLi').hidden=d.aqi==null;if(d.aqi!=null)$('aq').textContent=Math.round(d.aqi)+' '+aqWord(d.aqi);
  drawDays(d);
 }
 
@@ -254,7 +286,7 @@ function drawDays(d){
   return `<button type="button" class="day" data-i="${i}" aria-expanded="${open}" aria-controls="dd${i}"><b>${i?esc(wd.format(new Date(t*1000+43200000))):'Today'}</b>${icon(kindOf(D.weather_code[i],true),24)}<span class="p">${p>=30?p+'%':''}</span><svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${line?`<polyline points="${line}" fill="none" stroke="url(#warm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`:''}</svg><span class="lo num">${Math.round(D.temperature_2m_min[i])}°</span><span class="hi num">${Math.round(D.temperature_2m_max[i])}°C</span><svg class="chev" width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><path d="M2 2l5 5-5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>${open?`<div class="dd" id="dd${i}">${dayDetail(d,i)}</div>`:''}`;
  }).join('');
 }
-$('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;const i=+b.dataset.i;openDay=openDay===i?null:i;const d=store.get('last',null)?.d;if(d)drawDays(d);const nb=document.querySelector(`.day[data-i="${i}"]`);if(openDay===i&&nb)nb.scrollIntoView({block:'nearest',behavior:'smooth'});};
+$('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;const i=+b.dataset.i;openDay=openDay===i?null:i;if(cur)drawDays(cur);const nb=document.querySelector(`.day[data-i="${i}"]`);if(openDay===i&&nb)nb.scrollIntoView({block:'nearest',behavior:'smooth'});};
 
 function dayDetail(d,i){
  const D=d.daily,H=d.hourly,zone=d.timezone,ks=hoursOf(d,i);if(ks.length<2)return '<p class="note">No hourly data for this day yet.</p>';
@@ -265,7 +297,8 @@ function dayDetail(d,i){
  const iMax=T.indexOf(thi),iMin=T.indexOf(tlo),nowS=Date.now()/1000;
  const nowJ=ks.findIndex(k=>H.time[k]>nowS);
  const bars=P.map((p,j)=>p>0?`<rect x="${(x(j)-4).toFixed(1)}" y="${(104-p*.2).toFixed(1)}" width="8" height="${(p*.2).toFixed(1)}" rx="1.5" fill="#9AD8FF" opacity=".75"/>`:'').join('');
- const ticks=ks.map((k,j)=>{const h=+new Intl.DateTimeFormat('en-GB',{hour:'numeric',hourCycle:'h23',timeZone:zone}).format(new Date(H.time[k]*1000));return h%6===0?`<text x="${x(j).toFixed(1)}" y="120" text-anchor="${x(j)<24?'start':x(j)>W-24?'end':'middle'}">${esc(tf.format(new Date(H.time[k]*1000)).replace(' ',''))}</text>`:'';}).join('');
+ const h24=new Intl.DateTimeFormat('en-GB',{hour:'numeric',hourCycle:'h23',timeZone:zone});
+ const ticks=ks.map((k,j)=>{const h=+h24.format(new Date(H.time[k]*1000));return h%6===0?`<text x="${x(j).toFixed(1)}" y="120" text-anchor="${x(j)<24?'start':x(j)>W-24?'end':'middle'}">${esc(tf.format(new Date(H.time[k]*1000)).replace(' ',''))}</text>`:'';}).join('');
  const lab=(j,t,above)=>`<circle cx="${x(j).toFixed(1)}" cy="${y(t).toFixed(1)}" r="3.5" fill="#fff"/><text class="v" x="${Math.min(W-14,Math.max(14,x(j))).toFixed(1)}" y="${(y(t)+(above?-8:16)).toFixed(1)}" text-anchor="middle">${Math.round(t)}°</text>`;
  const graph=`<svg class="big" viewBox="0 0 ${W} 124" role="img" aria-label="Temperature from ${Math.round(tlo)} to ${Math.round(thi)} degrees, with rain chance bars"><path d="M${x(0)},${y(T[0])} L${pts.split(' ').join(' L')} L${x(n-1)},80 L${x(0)},80Z" fill="url(#warmFill)"/><polyline points="${pts}" fill="none" stroke="url(#warm)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${i===0&&nowJ>0?`<line x1="${x(nowJ-1).toFixed(1)}" x2="${x(nowJ-1).toFixed(1)}" y1="8" y2="106" stroke="#fff" stroke-opacity=".35" stroke-dasharray="3 3"/>`:''}${lab(iMax,thi,true)}${iMin!==iMax?lab(iMin,tlo,false):''}<line x1="8" x2="${W-8}" y1="104.5" y2="104.5" stroke="#FFFFFF26"/>${bars}${ticks}</svg>`;
  const r=(D.precipitation_sum?.[i]??0),hum=ks.map(k=>H.relative_humidity_2m?.[k]).filter(v=>v!=null),avgH=hum.length?Math.round(hum.reduce((a,b)=>a+b,0)/hum.length):null;
@@ -378,20 +411,30 @@ const KEYS={rain:'<span>Rain radar: light<i class="ramp" style="background:linea
  temp:'<span>Temperature now, in °C.</span>'};
 function setLayer(l){
  layer=l;store.set('layer',l);
- document.querySelectorAll('#layers button').forEach(b=>b.setAttribute('aria-selected',b.dataset.l===l));
+ document.querySelectorAll('#layers button').forEach((b,i)=>{const on=b.dataset.l===l;b.setAttribute('aria-selected',on);if(on)$('layers').style.setProperty('--i',i);});
  $('key').innerHTML=KEYS[l];
  if(!map)return;
  gridLayer.clearLayers();
  if(l==='rain')loadRadar();else{clearRadar();loadGrid();}
 }
 $('layers').onclick=e=>{const b=e.target.closest('button');if(b)setLayer(b.dataset.l);};
-function loadMap(){if(!map)initMap();else{map.invalidateSize();placeMe(false);}}
+// the map code (about 160 KB) loads only the first time the Map tab opens; its CSS goes first in <head> so this page's overrides still win
+let leaf=null;
+const needLeaflet=()=>leaf||(leaf=new Promise((ok,no)=>{const base='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.',c=document.createElement('link'),s=document.createElement('script');c.rel='stylesheet';c.href=base+'css';document.head.prepend(c);s.src=base+'js';s.onload=ok;s.onerror=()=>{leaf=null;no();};document.head.append(s);}));
+async function loadMap(){
+ if(map){map.invalidateSize();return placeMe(false);}
+ $('mstatus').textContent='Loading the map';
+ try{await needLeaflet();}catch{$('mstatus').textContent="Couldn't load the map. Check your connection.";return;}
+ if(!$('mapview').hidden)initMap();
+ $('mstatus').textContent='Tap anywhere on the map to see the weather there.';
+}
 
 // start: show the last forecast at once, then refresh
 const last=store.get('last',null);
-if(last?.d){try{draw(last.d);if(last.name)$('where').textContent=last.name+' now';}catch{}}
+if(last?.d){try{draw(last.d,last.at);if(last.name)$('where').textContent=last.name+' now';}catch{}}
 setLayer(layer);showTab(location.hash==='#map');load();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+// coming back to the app refreshes only if the weather is over 10 minutes old
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastLoad>600000)load();});
 }
 </script>
 </body>

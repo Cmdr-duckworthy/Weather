@@ -1,0 +1,14 @@
+{
+ "name": "Weather",
+ "short_name": "Weather",
+ "description": "A simple weather app that follows your location.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#2C2C2E",
+ "theme_color": "#2C2C2E",
+ "icons": [
+  {"src": "icon.png", "sizes": "180x180", "type": "image/png"},
+  {"src": "favicon.svg", "sizes": "any", "type": "image/svg+xml"}
+ ]
+}
