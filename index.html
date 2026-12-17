@@ -81,7 +81,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 .stats{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
 .stats li::before{content:"• "}
 .stats b{font-weight:700}
-.sun{display:flex;align-items:center;gap:14px;margin:-6px 0 22px}
+.sun{display:flex;align-items:center;gap:14px;margin:0 0 22px}
 .sun small{display:block;font-size:13px;color:var(--soft)}
 .sun b{font-weight:700}
 .stats .gap{display:inline-block;width:16px}
@@ -130,7 +130,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
  <li id="aqLi" hidden>Air quality: <b class="num" id="aq"></b></li>
 </ul>
 <div class="sun" id="sun" hidden>
- <svg width="96" height="40" viewBox="0 0 96 40" aria-hidden="true"><path d="M4 34A44 44 0 0 1 92 34" fill="none" stroke="#FFFFFF33" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><path id="sunDone" fill="none" stroke="#FFD15C" stroke-width="2" stroke-linecap="round"/><line x1="0" x2="96" y1="34.5" y2="34.5" stroke="#FFFFFF26"/><circle id="sunDot" r="5" fill="#FFD15C"/></svg>
+ <svg width="96" height="54" viewBox="0 0 96 54" overflow="visible" aria-hidden="true"><path d="M4 48A44 44 0 0 1 92 48" fill="none" stroke="#FFFFFF33" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><path id="sunDone" fill="none" stroke="#FFD15C" stroke-width="2" stroke-linecap="round"/><line x1="0" x2="96" y1="48.5" y2="48.5" stroke="#FFFFFF26"/><circle id="sunDot" r="5" fill="#FFD15C"/></svg>
  <div><b class="num" id="sunNext"></b><small class="num" id="sunOther"></small></div>
 </div>
 <section aria-labelledby="hT">
@@ -306,9 +306,9 @@ function drawSun(d){
  else if(now<s0){a='Sunset '+hm(s0);b='Sunrise '+hm(r0);}
  else{a='Sunrise '+hm(r1);b='Sunset '+hm(s0);}
  $('sunNext').textContent=a;$('sunOther').textContent=b;
- const up=now>=r0&&now<s0,f=up?(now-r0)/(s0-r0):now<r0?0:1,ang=Math.PI*(1-f),x=48+44*Math.cos(ang),y=34-44*Math.sin(ang);
- const dot=$('sunDot');dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',(up?y:34).toFixed(1));dot.setAttribute('fill',up?'#FFD15C':'#FFFFFF66');
- $('sunDone').setAttribute('d',up?`M4 34A44 44 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`:'');
+ const up=now>=r0&&now<s0,f=up?(now-r0)/(s0-r0):now<r0?0:1,ang=Math.PI*(1-f),x=48+44*Math.cos(ang),y=48-44*Math.sin(ang);
+ const dot=$('sunDot');dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',(up?y:48).toFixed(1));dot.setAttribute('fill',up?'#FFD15C':'#FFFFFF66');
+ $('sunDone').setAttribute('d',up?`M4 48A44 44 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`:'');
  $('sun').hidden=false;
 }
 
