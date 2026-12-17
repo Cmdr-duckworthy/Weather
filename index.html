@@ -11,6 +11,7 @@
 <title>Weather</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:dark;--bg:#2C2C2E;--ink:#fff;--soft:#FFFFFFB3;--line:#FFFFFF26;--field:#FFFFFF1A}
 *{box-sizing:border-box;min-width:0}
@@ -104,29 +105,45 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 
 <div id="mapview" role="tabpanel" aria-labelledby="tabM" hidden>
 <style>
-#map{width:100%;height:auto;display:block;margin:18px 0 10px}
-#map .land{fill:#FFFFFF14;stroke:#FFFFFF45;stroke-width:1;stroke-linejoin:round}
-#map text{font:12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;fill:#FFFFFFB3}
-#map .t{font-weight:700;fill:#fff}
-.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:0}
-.key i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px}
+#mapwrap{position:relative;margin:16px 0 10px;border-radius:12px;overflow:hidden;background:#1d1d1f;height:max(360px,calc(100svh - 330px))}
+#map{position:absolute;inset:0;background:#1d1d1f}
+.leaflet-container{font:inherit;background:#1d1d1f}
+.leaflet-control-attribution{background:#000000A6!important;color:#FFFFFFB3!important;font-size:10px}
+.leaflet-control-attribution a{color:#FFFFFFD9!important}
+.leaflet-bar a,.leaflet-bar a:hover{background:#3A3A3C;color:#fff;border-bottom-color:#FFFFFF26}
+.leaflet-bar{border:0!important;box-shadow:0 1px 4px #00000080!important;border-radius:8px!important;overflow:hidden}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#3A3A3C;color:#fff;box-shadow:0 4px 16px #00000080}
+.leaflet-popup-content{margin:12px 14px;font-size:15px;line-height:1.35}
+.leaflet-popup-content b{font-size:17px}
+.leaflet-popup-content small{color:#FFFFFFB3;font-size:13px}
+.leaflet-popup-content button{margin-top:10px;width:100%;font-weight:600;font-size:15px;font-family:inherit;color:#2C2C2E;background:#FFD15C;border:0;border-radius:8px;height:36px;cursor:pointer}
+.leaflet-container a.leaflet-popup-close-button{color:#FFFFFFB3}
+#locate{position:absolute;right:10px;bottom:30px;z-index:500;width:40px;height:40px;border:0;border-radius:8px;background:#3A3A3C;box-shadow:0 1px 4px #00000080;cursor:pointer;display:grid;place-items:center}
+.wx-arrow,.wx-temp{background:none;border:0}
+.wx-temp span{display:block;font:700 13px/22px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#1c1c1e;text-align:center;border-radius:6px;box-shadow:0 1px 3px #00000066}
+.radarbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.radarbar button{flex:none;width:40px;height:40px;border:0;border-radius:8px;background:var(--field);color:#fff;cursor:pointer;display:grid;place-items:center}
+.radarbar input{flex:1;accent-color:#FFD15C;height:40px}
+.radarbar span{flex:none;font-size:15px;font-weight:600;min-width:5.2em;text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;color:var(--soft);margin:0}
+.key .ramp{display:inline-block;width:120px;height:8px;border-radius:4px;vertical-align:middle;margin:0 8px}
 </style>
 <div class="seg" role="tablist" aria-label="Map layer" id="layers" style="margin-top:18px">
  <button type="button" role="tab" data-l="rain" aria-selected="true">Rain</button>
  <button type="button" role="tab" data-l="wind" aria-selected="false">Wind</button>
  <button type="button" role="tab" data-l="temp" aria-selected="false">Temperature</button>
 </div>
-<svg id="map" viewBox="0 0 340 300" role="img" aria-label="Map of Australia">
- <defs>
-  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
-  <marker id="tip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L9 5L0 9z" fill="#fff"/></marker>
- </defs>
- <path class="land" d="M243.5,17.6L243.3,18.5L242.9,19.2L242.9,19.6L243,20.2L243.6,20.7L244,21L244.3,21.7L245.2,22.8L245.1,23.6L245.6,24.5L246,26.3L246.1,28L246.5,29L246.3,31.3L246.6,32.3L247,33.1L247.5,34.6L247.8,36L248.3,36.4L249.3,36.9L250.5,36.4L251.2,35.7L252,35.5L253.2,35.1L254.1,36.1L254.5,37.2L256.5,38.6L257.6,39.5L258.5,40L259.3,40.6L259.2,41.3L259.1,41.8L259.2,42.7L259.4,43.6L259.2,44.8L259.8,46.6L260,48L260.6,49.3L260.5,50.7L260.4,51.3L260.4,52.1L260.8,53L261.3,53.8L261.9,54.6L262.8,55.8L263.5,56L264,56L263.9,57.3L265,59.7L265.6,61.7L265.2,64.4L264.8,66L264.9,66.8L266.4,68.6L267.2,69L267,69.9L266.9,71.3L267.5,72.3L268.3,73.1L269.1,73.6L269.9,74L270.9,74.4L272.2,74.6L272.9,75.2L273.2,75.7L274.3,75.8L274.7,75.7L275.3,75.5L275.7,75.9L276,76.3L276.6,77.5L277.8,78.7L278.6,78.9L279.1,79.5L279.7,79.6L280.3,79.7L281.1,80.1L282.5,81.2L283.7,81.4L284.2,81.7L285.4,82.8L285.9,83.4L286.3,84.3L285.8,84.4L285.2,84.2L284.8,85.1L285.6,86.4L286.6,87.3L287.7,88.2L288.8,89.5L289,90.5L289.3,90.9L289.7,92.3L290.6,93.2L290.7,94.7L291.2,96.8L291.7,98.7L292.1,99.3L292.5,100.2L293,100.1L293.4,99.8L294.1,100.7L294.5,101.1L294.8,100.8L294.3,99.1L294.6,98.1L294.9,98L295.3,97.9L295.8,98.7L296.5,99.6L297.8,100.4L298.8,101.1L299.1,101.1L299,100.5L299,99.7L299.4,99.6L299.8,100L300.5,101.3L300.6,103.9L300.6,106.2L301.1,108.5L301.7,109.1L302.1,109.6L302.9,110.4L303.4,111.1L304,111.5L306,113L306.6,113.2L307.4,113.2L308.5,113.9L309,114.6L310.2,117L310.7,117.8L311.9,118.7L312.4,119L313.2,119.5L313.4,120.4L313.5,120.9L314,121.8L314.7,122.9L315.7,123.4L316.6,124.8L316.7,126.9L317.2,128L317.5,128.4L318.2,128.9L318.5,129.2L317.9,132L318.5,137.7L318.2,139.5L318.7,141.3L320.2,144.4L320.5,145.5L320.7,146.8L321.6,148.4L321.5,150.9L321.9,152.1L321.8,153.7L320.7,155.3L319.9,157.4L319.9,159.2L319.3,162.6L318.9,163.5L318.7,165L317.5,168.4L317.5,169.8L317.6,171.5L317.4,173L317.1,174.1L316.9,176.1L315.7,179.2L314,181.5L313.9,183.2L313.6,184L313.3,185L312.2,186L311.6,186.5L311.4,187.1L310.8,187.1L310.8,187.3L311.2,187.5L311,187.8L309.4,188.4L308.3,189.1L307.3,190.9L306.8,191.8L306.2,192.7L305.9,193.1L305.7,193.5L305.5,194.7L304.9,194.9L304.4,195.2L304.7,196.3L304.4,197.5L304.3,198.3L304.1,198.9L303.8,198.7L303.5,198.8L303.2,199L303.7,199.1L304,199.3L302.9,200.5L302,201.7L301.7,202.5L301.3,203.5L300.9,205.8L300.6,207.1L300.8,208.1L300.8,208.2L300.5,208.3L300.4,208.2L300,208.5L299.8,208.8L300,209.2L300.1,209.3L300.1,209.5L299.9,209.7L299.5,209.7L299,210.1L297.5,213.5L296.9,214.4L296.2,215.8L295.9,217.1L295.7,218.5L295.4,220.8L295.2,222.5L294.6,224.1L294.4,225.2L294.4,227.4L294.6,229.1L294.4,230L294.4,230.9L294.2,231.7L293.3,231.9L292.5,232.5L291.5,233.6L290.8,234L289.5,234.3L286.8,234.1L281.7,234.5L280.7,234.8L278.8,235.5L276.9,236.7L275.1,238.3L271.1,242.5L268,243L267.4,243L266.9,242.9L266.3,243.1L266.3,243.7L266.8,244.2L267.2,244.7L267.9,244L268.2,244.2L268.3,245.5L268.3,246.4L268.1,246.8L267.7,247.2L267.2,247L267.2,246.5L266.6,245.4L265.9,244.5L265.2,244.2L264.8,244.5L264.2,244.8L263.7,243.6L263.1,242.5L262.4,242.4L261.7,242.4L261.2,242L260.1,241.3L260.4,240.7L260.6,240.1L261.2,239.9L261.1,239.1L260.7,238.5L259.9,238.3L259.4,238.4L259,238.9L258.6,239.8L256.9,240.9L256,240.3L255,239.4L255.5,239.5L256.5,239.4L257.3,238.6L257.6,238.1L258.1,237L257.5,236.3L257.1,235.7L256.3,235.2L253.7,236.9L253.1,237.1L252.6,237.5L253.5,237.8L254.1,237.7L254.6,238.2L253.7,238.9L253,239.1L252.1,239.5L250.4,240.6L248.2,242.8L247.3,243.5L246.2,244L244.7,243.4L243.8,243.3L242.7,242.3L240.9,241.7L239.2,240.5L238,239.8L237.2,239.7L236,240L234.1,238.9L232.5,238.7L231.6,239.9L230.8,239.8L230.3,239.6L228.7,237.8L227.2,236.9L224.3,236.4L222.5,235.2L221.2,232.8L218.6,230L218,229L217.6,228L217.6,227.2L218,225.8L218.4,224.3L218.5,223.5L217.6,220.8L216.2,218.2L215.6,217.4L213.9,215.7L212.4,214.5L212,213.8L211.9,213.5L212.6,213.6L212.9,213.1L213.4,212.9L213.8,213.6L214.3,213.7L214.3,212.6L214.5,212L214.3,211.8L214.2,211.6L213.5,211.3L212.8,211.7L212.2,212.2L211.5,212.6L211.2,213.1L210.4,213.1L210,213.2L208.5,214L207.5,214L206,213.8L206.4,212.6L207.1,211.9L207.6,211.1L208.4,208.3L208.3,205.9L207.9,205L206.6,203L206,201.8L205.2,200.5L204.9,201.3L204.7,202L204,203.1L203.6,205.6L202.3,209.4L201.3,209.5L200.5,209.3L199.1,209.8L198.1,210.3L197.3,210.3L196.8,210.4L196.2,210.3L197.2,207.3L198,207.4L199,207.3L199.4,207.4L200,207.3L200.5,206L200.8,204.4L200.6,203.5L200.5,202.4L200.7,201.3L200.8,200.5L201.9,197.7L202.9,196.3L204.1,195.2L203.9,194.1L203.6,192.8L203.4,191.8L204,191.5L204.5,190.8L203.9,187.9L203.5,187.1L202.9,186.2L202.9,187.3L203,188.4L202.2,189.8L201.1,190.8L200.4,191.7L199.7,193.8L198.8,195.6L198,196.3L197.3,196.5L196.6,196.7L195.4,197.4L194.3,198.1L193.5,198.8L192.8,199.3L190.5,202.9L189.4,204.1L189.2,204.6L188.7,205L188.8,205.6L189.2,206L189.5,207.6L189.3,207.9L188.9,207.8L188,206.9L187.4,207.2L186.9,207.6L185.6,205.9L185.1,205.5L184.5,204.8L183.8,204.3L183.5,204.2L182.9,204.3L183,203.9L183.3,203.5L183.6,203.4L184.2,204L184.9,204.4L185.2,204.5L185.4,204.3L184.8,202.4L184.4,200.8L184.2,200.3L183.7,198.6L183.4,198.2L182.3,197L181.2,195.6L180.9,194L180.5,192.9L179.9,192.3L179.1,191.7L176.8,191.5L175.8,189.8L175.3,187.7L175.7,187.6L176.2,187.6L176.4,186.9L176.3,185.9L174,184.7L172.9,183.5L172,182.9L171.1,182.7L170,182.7L168.6,182.7L165.2,180.7L164.4,180.6L161.9,181.3L161.1,181.1L157.4,178.4L154.9,177.1L154.1,176.9L153.1,176.6L152.2,176.9L151.6,177.2L150.3,177.6L145.4,177.4L141.2,177.8L138.4,178.1L136.6,178.4L133.5,180.1L129.9,181.7L127,182.4L124.3,183.4L122.5,183.7L120.3,183.8L115.4,183.3L113.8,183.7L111.2,185.6L110.4,186L108.9,186.5L105.1,188.9L103.3,189.4L102.2,189.6L101.2,190.1L100.3,191.1L99.1,194L98.4,195.3L96.7,197.5L95.7,198.2L94.6,198.1L93.4,198.9L92.4,198.1L91.5,197.9L90.2,198L85.5,198.9L84.8,197.9L83.9,197.7L82.3,197.7L79.9,197.4L75.5,197.8L73.3,198.3L72.5,198.7L70.9,198.4L68.2,198.8L67.3,199.4L66.6,199.9L65.2,202.3L63.7,203.2L62.4,203.2L61,203.4L58.2,205.7L55.3,208L54.4,208.2L53.3,208.6L51.9,208.8L51.2,209L47.9,208.4L45.8,208.4L43.2,208L40.9,206.9L39.2,206.2L37.2,203.8L36,202.9L33.9,201.8L33.2,201.8L32.7,202.1L31.8,201.3L31.8,200.3L31.6,199.5L31.6,197.2L31.7,194.6L32.5,195.2L33.1,195.8L34.5,195.7L35.6,194.8L36.3,193.3L36.9,191.7L36.8,190L36.4,187L36.7,186.4L37.1,186.1L37.2,184.6L37.3,180.1L37,178.4L35.2,174.9L34,171.9L33.1,170.6L32.3,168.4L31.7,165.4L31.5,163.9L31.3,161.1L31.6,159.6L31.4,158.6L30.7,156.1L29,153.8L28.7,153L28.7,152L28.3,151L26.9,148.9L25.5,147.1L25.3,146.2L25,142.5L24.5,140.8L22.1,136.6L19.2,133L18.5,131.5L18.1,131L18.3,131L18.6,131.1L19,131.5L19.2,131.5L19.3,131.2L19.3,130.6L19.4,130.2L19.7,130.4L20,131.1L20.8,133.2L21.1,134.2L22.3,134.5L22.6,134.2L23,133.7L23.1,132.3L22.6,131.6L22,131.4L21.2,130.3L20.6,128.7L19.7,127.1L19.7,126.6L20.1,126.1L20.8,126.4L21.4,127.3L22.1,128.1L22,129.5L21.9,129.9L21.9,130.3L22.2,130.6L22.5,130.8L22.8,130.5L23.1,129.6L23.3,129.7L23.8,131.7L24.2,132.2L24.9,132.8L25.6,132.3L25.9,131.9L25.8,130.6L26,129.2L25.8,128.3L24.2,125.7L22.7,122.6L21.8,121L21,118.6L20.5,117.8L19.9,116.5L19.8,115L19.9,114L20.4,111.8L20.9,110.7L22.4,108.1L22.5,107L22.5,106.2L22.7,104.9L22.7,104L22.5,103.2L21.9,101.8L22.7,99.3L23.9,96.1L24.4,95.6L25.2,95.2L25.3,95.9L25,98.1L25.5,99.2L25.3,100.5L25.8,100.3L26.5,100L27.1,99.4L27.4,98.7L28.8,96.1L29.6,95.2L30.7,94.5L33,93.6L35.2,92.5L36.2,91.4L37.6,90.5L38.5,89.5L39.3,88.8L43.8,86.2L44.6,85.7L45.6,85.7L46.8,85.8L47.8,85.6L49,86.2L49.8,86.3L51.9,85.6L53,85.1L55,83.8L55.8,83.5L57.7,83.1L60,82.6L62.6,80.5L64.5,80.6L66.2,80.8L67.6,80.2L70.8,79.8L72.6,79.2L75.9,77.8L76.8,77.3L78.2,76.3L79.4,75.1L80.5,73.4L81.3,71.8L81.6,71.1L82.3,69.8L82.7,68.8L83.1,68.4L84.4,67.7L86.3,65.9L87,65.5L87.1,64.9L86.7,64.6L86.1,64.4L85.8,62.4L85.5,61L85.4,60.1L85.6,59.2L86.3,57.8L86.8,57.2L87.6,56.5L88.3,56.3L88.8,55.7L89.8,55.1L90.2,54.4L90.7,53.2L91.3,52.3L91.7,52.3L92.4,54.5L92.9,55.6L93.9,57L94.7,59L95.5,59.9L95.8,60.5L96.1,60.8L96.2,60.4L96.1,60L96.4,58.5L96.3,57.4L96.3,57L96.5,56.8L96.8,56.9L97.5,57.5L97.9,57.7L98.1,57.7L98.1,56.7L98.4,56.1L98.3,55.7L97.7,55.7L97.5,55.2L97,54.6L96.4,54.1L95.8,53.1L95.6,52.7L95.8,52.5L96.2,52.6L96.6,52.1L96.7,51.6L96.4,50.6L96.7,50.3L97.3,50.4L98.3,51.9L98.7,51.7L99.1,51.1L99.7,51L100.4,51.1L100.8,51.5L101.6,51.9L102.8,51.9L103.4,52L104.6,51.9L105.2,52L105.1,51.8L104.4,51.5L103.7,51.5L102.8,51.5L102.4,51.2L102.3,50.5L102.5,49.9L102.6,49.7L103.2,49.8L103.7,49.8L103.8,49.1L104,48.4L104.3,47.9L104.3,47.4L103.9,47.5L103.2,48.7L102.8,47.7L102.3,47L102.4,46L102.7,44.9L103.2,44.8L103.6,45L104.2,44.4L104.6,43.9L104.5,43.5L104.6,43.2L105,43.3L106.7,44.2L107,44.7L107.4,44.5L107.5,44L107.5,43.5L107.1,43.6L106.2,43.5L106,43.2L106.1,43L105.7,42.3L106.3,41.9L106.7,41.9L107.1,41.6L107.1,41.3L107.2,41.1L107.5,41.3L108.3,41.4L109.2,41.9L109.6,42L109.7,41.8L109.8,41.2L108.7,40.7L108.7,40.1L108.2,39.5L108.2,38.9L108.9,38.4L109,37.9L109.4,37.7L110.2,37.7L110.7,37.2L111.2,37.1L111.4,36.1L111.4,35.5L111.6,35.3L112.2,35.6L112,36.3L112,37L111.9,37.4L112.1,37.4L112.2,37.2L112.5,36.8L113.1,37L113.2,37.5L113.3,38L113.6,38.1L114,37.4L114.6,37.2L114.5,36.2L114.8,35.5L114.8,35L115.2,34.8L115.2,34.2L115,33.8L114.8,33.2L115.3,33L115.8,33.3L116.1,34.2L116.4,34.6L116.6,34.4L116.8,33.8L117.4,33.5L118,33.9L118.7,34.6L119.5,34L120.3,33L120.1,32.4L120.2,31.7L121.2,31.3L122,31.6L122.7,32.3L124.1,32.8L125.4,33.6L125.9,34.1L127,34.8L127.7,35.6L128.6,37.1L130.8,38.9L130.9,39.2L130.6,39.7L130.4,40.5L130,41.8L130,43.7L130.3,43.5L130.6,42.8L131,43L131.3,43.4L131.4,43L131.1,42.8L130.7,41.9L130.7,41.4L131.1,41.1L131.6,40.6L132.1,40.3L132.5,40.1L132.5,39.8L133,39.4L133.8,39.3L134.2,39.4L137.4,40.2L138.2,41L138.3,42L138.6,42.3L138.7,41.7L138.7,40.4L139,40.1L139.8,40.3L140.4,40.6L141.2,41.5L141.4,41.9L141.7,42.2L141.8,41.8L141.7,41.2L141.6,40.5L141.7,39.9L142.7,39.9L143.3,39.8L143,39.5L142.6,39.5L141.9,38.9L141.5,38.4L142.2,37.8L142.2,37.7L141.5,37.7L140.6,37.1L139.8,36.4L140.4,35L141.6,33.6L142.3,33.2L142.3,32.7L142.7,31.9L142.9,31.2L142.9,30.6L143.2,30L144,29.5L145,29.3L145.5,29.1L146,28.6L146.4,27.9L145.5,26.7L145.6,26.1L145.7,25.3L146.9,24.7L147.5,23.2L147.9,23L148.8,23L149.1,22.9L149.1,21.7L149.1,21.2L149.5,21L150,21.2L150.3,21.7L151,22.2L151.2,21.9L151.1,21.4L151,20.7L151.6,20.6L152.2,20.5L152.2,20L152.1,19.6L152.3,19.4L153.6,19.3L154,18.8L154.2,18.4L154.3,18.6L154.5,19.5L155.3,20L157.4,20L158.7,19.7L159.2,19.9L160,20.1L160.8,19.7L161.4,19.3L162.3,19.8L162.6,20.2L162.8,19.3L163.3,18.9L163.9,18.8L164.6,18.9L164.8,18.9L164.2,18.2L164.3,17.6L164.2,16.6L164.3,15.8L164.5,15.2L163.1,14L161.6,13.8L160.5,14.1L160,13.9L159.1,12.9L158.1,12.6L158.1,12.3L159.2,11.6L159.6,11.7L160.3,12.4L160.7,12.6L161,12.6L161.2,12.1L161.5,11.8L162,12L163.7,13L164.6,14.1L165.1,13.8L165.9,13.2L166.7,13.4L167.2,13.7L167.8,15L168.4,15.6L169.7,15.8L170.3,16.1L171,16.5L171.9,16.5L173.8,16.6L175.6,17.4L176.3,18L177.2,18.1L177.6,18.3L178.6,18.4L180,17.8L180.6,18.3L180.9,18.7L182.2,19.4L183.7,19.6L184.7,18.9L186.2,18.4L187.2,17.6L187.9,17.2L188.7,16.5L188.9,16.6L188.4,17.2L188.3,17.5L188.8,17.7L188.7,17.9L188.1,18.3L187.3,19.1L187.3,19.5L187.6,19.8L188,19.7L188.5,19.3L189.1,19.1L189.6,19.4L189.8,20.4L190.2,21.2L191,21.2L191.5,21.2L192,20.3L191.7,19.4L191.4,19.2L191.6,18.9L192.9,17.5L193.6,17.6L194.1,18.9L195,19.6L195.8,19.6L196.3,19.8L196.7,20.6L193.6,23.9L193.4,24.3L193.8,24.9L194,25.6L193,27.3L192.6,27.4L192.3,27L191.8,26.7L191.3,26.9L190.8,27L189,28L189,30.4L189.5,31.9L189.2,32.8L188.7,34.5L188.1,35.1L187.6,35.6L186.1,37.9L185.6,38.4L185.1,39.2L185.2,40L185.4,40.5L186,41.1L188.3,42.3L189.3,43.2L191.1,44.2L191.5,44.9L191.7,45.5L193,46.2L193.9,46.6L194.2,46.5L194.4,46.4L194.6,46.4L194.8,46.4L194.8,46.9L194.7,47.2L194.8,47.6L195.4,48.1L196.5,48L197.1,47.9L197.7,48.4L198.3,48.8L199.3,49.4L201,50.2L202.3,50.7L203.9,52.6L205.1,53.7L206.4,54.5L208.4,55.1L209.3,55L210.7,55.6L212.2,55.9L212.9,56.8L213.2,57.5L213.2,58L213.9,59.3L215.4,59.7L217.3,61L218.8,61.5L219.2,61.9L219.9,62.3L221.2,62.3L223.4,61.6L224.5,61L225.8,60L226.5,58.2L226.8,56.8L228.8,53.9L229.3,52.5L229.8,50.6L230.2,49.4L230.1,48.1L230.5,45.8L231.5,42.6L231.8,41.5L231.6,39.9L231,37L231.3,35.9L231.6,34.5L231.1,33.5L230.7,32.8L230.7,31.8L231.1,29.9L231.5,28.9L232,27.6L231.7,25.2L232.6,24.3L233,23.9L233.7,23.9L234,24.1L234.1,23.6L233.8,23.1L233.7,22.6L233.5,22.4L233.1,22.3L232.7,22L232.2,21.7L232.3,20.6L233.2,18.5L233.7,17.7L234,18.1L234.3,18.3L234.4,17.7L234.3,17.1L234.9,15.1L235.7,12.3L235.9,9.8L237.1,9.4L237.7,8.7L238,8L238.7,8L239.2,8.3L238.9,8.9L238.8,9.3L240,10.3L240.5,11.1L240.7,11.9L240.9,12.6L241,13.6L241,15.1L241.2,16.5L241.6,17L242,17.3L242.6,17.3ZM257.5,263.3L258.4,263.3L258.8,263.1L259.3,263.1L259.8,263.7L260.4,264L260.8,263.9L261.2,264L261.5,264.4L262.3,264.8L262.7,265L263,265.3L263.3,265.6L265.5,266.6L267.1,267L269,266.8L269.5,266.5L270.1,266.2L270.6,266.5L271,267.1L271,266.5L271.1,265.9L271.6,265.6L272.1,265.3L273,265.3L273.8,265.2L274.2,265L274.6,264.9L275.1,265.2L275.6,265.4L276,265L276.5,264.1L276.9,263.8L278.3,264.1L278.7,264.1L279.5,263.2L279.9,263.2L281.3,263.9L281.9,264.8L281.8,266.5L281.9,267.1L282,267.7L282,268.9L281.9,270L281.9,270.9L281.9,271.8L281.9,273.6L282.1,274.7L282,275.4L282,275.8L282.2,276.1L282.3,276.5L282.2,277L282.3,277.6L282.2,278.1L281.9,278L281.8,277.6L281.8,277.2L281.8,276.8L281.6,276.4L281.1,276.1L281.2,275.8L281.5,275.6L281.3,275.1L281,275.5L280.7,276.1L280.9,276.3L280.7,276.5L280.2,277.1L279.9,278L279.7,278.9L279.8,279.8L279.5,280.5L279.1,281.2L279,282.1L279.1,283.7L279.4,285.2L279.6,287.2L279.3,287.5L278.5,287.6L278.1,287.9L277.4,286.9L277,285.8L277.3,285.4L278,285.6L278.2,285.4L278.3,285.1L278.2,284.9L277.4,284.3L276.5,284L276.2,284.4L276.3,285.3L276.2,285.6L275.6,285.9L275.3,284.5L274.4,283.4L274.4,284L274.8,284.9L274.8,285.2L274.6,285.7L274.3,285.9L274.1,286.3L274.1,286.9L274,287.8L273.5,288.2L272.2,287.2L272.1,287.5L272.1,287.9L272.8,288.4L272.4,288.9L272.2,289.4L271.8,290.8L271.2,291.9L270.9,292L269.9,291.8L268.8,290.8L267.8,291L266.1,290.9L265,291.2L264.8,290.2L264.5,289.8L264.6,289.5L265.5,289.2L266.4,289.3L266.2,288.9L266,288.7L265.6,288.8L264.5,288.5L263.7,288.6L263.2,288.1L262.3,286.4L261.7,285.6L261.4,285.3L261.1,285.1L260.8,284.9L259.2,280.9L258.9,280L258.6,277.7L259.9,278.8L260.4,279.5L260.7,280.4L261.1,279.3L261,279L259.9,277.7L259.7,277.3L259.6,276.9L259.4,277.3L258.9,277.4L259.1,276.5L258.9,275.6L257.6,273.7L256.5,271.8L255.5,269.6L255.4,269.3L255.4,268.8L254.9,267.3L254.6,266.2L254.5,265.2L255,263.2L255.1,262.1L255.8,262.6Z"/>
- <g id="layer"></g>
- <g id="me" hidden><circle r="8" fill="none" stroke="#FFD15C" stroke-width="1.5"/><circle r="3.5" fill="#FFD15C"/></g>
-</svg>
+<div id="mapwrap">
+ <div id="map" role="application" aria-label="Weather map. Drag to move, pinch to zoom, tap a spot to see its weather."></div>
+ <button id="locate" type="button" aria-label="Go to your place"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" fill="#FFD15C"/></svg></button>
+</div>
+<div class="radarbar" id="radarbar" hidden>
+ <button id="play" type="button" aria-label="Play rain radar"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l13 8-13 8z" fill="#fff"/></svg></button>
+ <input id="frame" type="range" min="0" max="0" value="0" aria-label="Radar time">
+ <span id="ftime"></span>
+</div>
 <p class="key" id="key"></p>
-<p class="note" id="mstatus">Loading the map</p>
+<p class="note" id="mstatus">Tap anywhere on the map to see the weather there.</p>
 </div>
 
 <style>
@@ -136,6 +153,7 @@ footer a{color:var(--soft)}
 <footer><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><span>Weather data: Open-Meteo</span></footer>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -178,7 +196,7 @@ async function load(){
    if(name){spot.name=name;store.set('hereName',name);}
   }else{spot={lat:where.lat,lon:where.lon,name:where.name,here:false};await forecast(where.lat,where.lon);}
   $('where').textContent=(spot.name||'Here')+' now';
-  if(!$('mapview').hidden){mapData=null;loadMap();}
+  if(map){const first=!meDot;placeMe(first);}
  }catch(e){
   if(e.message==='loc'){$('where').textContent='Location is off';$('status').textContent='Allow location for this site in Safari, or tap Change and search a city.';}
   else $('status').textContent="Couldn't get the weather. Check your connection and try again.";
@@ -213,42 +231,106 @@ $('results').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  else{const p=list.items[+b.dataset.i];where={mode:'place',...p};saved=[p,...saved.filter(s=>s.name!==p.name||s.area!==p.area)].slice(0,8);store.set('saved',saved);}
  store.set('where',where);$('picker').hidden=true;$('change').textContent='Change';$('change').setAttribute('aria-expanded',false);spot=null;load();};
 
-// map
-const K=430.4726,T=[-832.2511, -72.9161],GRID=[[-12.27,114.77],[-12.27,118.49],[-12.27,122.22],[-12.27,125.95],[-12.27,129.67],[-12.27,133.4],[-12.27,137.13],[-12.27,140.85],[-12.27,144.58],[-12.27,148.31],[-12.27,152.03],[-12.27,155.76],[-15.89,116.63],[-15.89,120.36],[-15.89,124.08],[-15.89,127.81],[-15.89,131.54],[-15.89,135.26],[-15.89,138.99],[-15.89,142.72],[-15.89,146.44],[-15.89,150.17],[-15.89,153.9],[-19.44,114.77],[-19.44,118.49],[-19.44,122.22],[-19.44,125.95],[-19.44,129.67],[-19.44,133.4],[-19.44,137.13],[-19.44,140.85],[-19.44,144.58],[-19.44,148.31],[-19.44,152.03],[-19.44,155.76],[-22.91,116.63],[-22.91,120.36],[-22.91,124.08],[-22.91,127.81],[-22.91,131.54],[-22.91,135.26],[-22.91,138.99],[-22.91,142.72],[-22.91,146.44],[-22.91,150.17],[-22.91,153.9],[-26.3,114.77],[-26.3,118.49],[-26.3,122.22],[-26.3,125.95],[-26.3,129.67],[-26.3,133.4],[-26.3,137.13],[-26.3,140.85],[-26.3,144.58],[-26.3,148.31],[-26.3,152.03],[-26.3,155.76],[-29.59,116.63],[-29.59,120.36],[-29.59,124.08],[-29.59,127.81],[-29.59,131.54],[-29.59,135.26],[-29.59,138.99],[-29.59,142.72],[-29.59,146.44],[-29.59,150.17],[-29.59,153.9],[-32.78,114.77],[-32.78,118.49],[-32.78,122.22],[-32.78,125.95],[-32.78,129.67],[-32.78,133.4],[-32.78,137.13],[-32.78,140.85],[-32.78,144.58],[-32.78,148.31],[-32.78,152.03],[-32.78,155.76],[-35.86,116.63],[-35.86,120.36],[-35.86,124.08],[-35.86,127.81],[-35.86,131.54],[-35.86,135.26],[-35.86,138.99],[-35.86,142.72],[-35.86,146.44],[-35.86,150.17],[-35.86,153.9],[-38.82,114.77],[-38.82,118.49],[-38.82,122.22],[-38.82,125.95],[-38.82,129.67],[-38.82,133.4],[-38.82,137.13],[-38.82,140.85],[-38.82,144.58],[-38.82,148.31],[-38.82,152.03],[-38.82,155.76],[-41.66,116.63],[-41.66,120.36],[-41.66,124.08],[-41.66,127.81],[-41.66,131.54],[-41.66,135.26],[-41.66,138.99],[-41.66,142.72],[-41.66,146.44],[-41.66,150.17],[-41.66,153.9]];
-const proj=(lat,lon)=>[K*lon*Math.PI/180+T[0],-K*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))+T[1]];
-const CAPS=[['Sydney',-33.87,151.21,'l'],['Canberra',-35.28,149.13,'b'],['Melbourne',-37.81,144.96,'b'],['Brisbane',-27.47,153.03,'l'],['Perth',-31.95,115.86,'r'],['Adelaide',-34.93,138.6,'b'],['Darwin',-12.46,130.84,'b'],['Hobart',-42.88,147.33,'l']];
-const RC=['#9AD8FF','#4FA3E0','#1E6FD9'];
-let mapData=null,layer=store.get('layer','rain');
-async function loadMap(){
- if(spot){const [x,y]=proj(spot.lat,spot.lon),inside=x>0&&x<340&&y>0&&y<300,me=$('me');if(inside)me.removeAttribute('hidden');else me.setAttribute('hidden','');me.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);}
- if(mapData)return drawLayer();
- $('mstatus').textContent='Loading the map';
- try{
-  const g=`https://api.open-meteo.com/v1/forecast?latitude=${GRID.map(p=>p[0]).join(',')}&longitude=${GRID.map(p=>p[1]).join(',')}&current=precipitation,wind_speed_10m,wind_direction_10m`;
-  const c=`https://api.open-meteo.com/v1/forecast?latitude=${CAPS.map(p=>p[1]).join(',')}&longitude=${CAPS.map(p=>p[2]).join(',')}&daily=temperature_2m_max&forecast_days=1&timezone=auto`;
-  const [a,b]=await Promise.all([fetch(g).then(r=>r.json()),fetch(c).then(r=>r.json())]);
-  mapData={grid:[].concat(a),caps:[].concat(b)};
-  $('mstatus').textContent='Live now. Your place is marked in yellow when it is in Australia.';drawLayer();
- }catch{$('mstatus').textContent="Couldn't load the map. Check your connection.";}
+// map: Leaflet with a dark basemap. Rain is RainViewer radar; wind and temperature are sampled from Open-Meteo for the area in view.
+let map=null,layer=store.get('layer','rain'),meDot=null,radar=null,gridLayer=null,gridTimer=null,gridSeq=0;
+const tcol=t=>t<=0?'#B9E3FF':t<10?'#9AD8FF':t<18?'#9EE6B5':t<24?'#FFE38A':t<30?'#FFB65C':t<36?'#FF8A5C':'#FF5A5A';
+function initMap(){
+ if(map||!window.L)return;
+ const start=spot?[spot.lat,spot.lon]:[-27,134],z=spot?8:4;
+ map=L.map('map',{center:start,zoom:z,minZoom:3,maxZoom:12,zoomControl:true,attributionControl:true,worldCopyJump:true});
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+ gridLayer=L.layerGroup().addTo(map);
+ map.on('moveend',()=>{if(layer!=='rain')queueGrid();});
+ map.on('click',e=>pointWeather(e.latlng.lat,e.latlng.lng));
+ placeMe(true);setLayer(layer);
 }
-const LAYERS={
- rain:()=>`<g filter="url(#soft)">${mapData.grid.map((d,i)=>{const p=d.current?.precipitation||0;if(p<.1)return '';const l=p<1?0:p<4?1:2,[x,y]=proj(GRID[i][0],GRID[i][1]);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${12+l*3}" fill="${RC[l]}" opacity="${[.4,.65,.85][l]}"/>`;}).join('')}</g>`,
- wind:()=>mapData.grid.map((d,i)=>{const v=d.current?.wind_speed_10m??0,from=d.current?.wind_direction_10m??0,a=(from+90)*Math.PI/180,L=4+Math.min(v,50)*.35,[x,y]=proj(GRID[i][0],GRID[i][1]),dx=Math.cos(a)*L/2,dy=Math.sin(a)*L/2;
-  return `<line x1="${(x-dx).toFixed(1)}" y1="${(y-dy).toFixed(1)}" x2="${(x+dx).toFixed(1)}" y2="${(y+dy).toFixed(1)}" stroke="#fff" stroke-opacity="${Math.min(1,.3+v/50).toFixed(2)}" stroke-width="1.6" stroke-linecap="round" marker-end="url(#tip)"/>`;}).join(''),
- temp:()=>CAPS.map(([n,lat,lon,s],i)=>{const t=mapData.caps[i]?.daily?.temperature_2m_max?.[0],[x,y]=proj(lat,lon),tx=s==='r'?x+8:s==='l'?x-8:x,ty=s==='b'?y+16:y+4,a=s==='r'?'start':s==='l'?'end':'middle';
-  return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#fff"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${a}">${n} <tspan class="t">${t==null?'-':Math.round(t)+'°'}</tspan></text>`;}).join('')
-};
-const KEYS={rain:`<span><i style="background:${RC[0]}"></i>Light</span><span><i style="background:${RC[1]}"></i>Moderate</span><span><i style="background:${RC[2]}"></i>Heavy</span>`,
- wind:'<span>Arrows point where the wind blows. Longer and brighter is stronger.</span>',temp:"<span>Today's top temperature in each capital city.</span>"};
-function drawLayer(){document.querySelectorAll('#layers button').forEach(b=>b.setAttribute('aria-selected',b.dataset.l===layer));if(!mapData){$('key').innerHTML=KEYS[layer];return;}
- const dry=layer==='rain'&&!mapData.grid.some(d=>(d.current?.precipitation||0)>=.1);
- $('key').innerHTML=dry?'<span>No rain falling anywhere on the map right now.</span>':KEYS[layer];$('layer').innerHTML=LAYERS[layer]();}
-$('layers').onclick=e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;store.set('layer',layer);drawLayer();};
+function placeMe(center){
+ if(!map||!spot)return;
+ const ll=[spot.lat,spot.lon];
+ if(!meDot)meDot=L.circleMarker(ll,{radius:7,color:'#FFD15C',weight:3,fillColor:'#FFD15C',fillOpacity:.9}).addTo(map);else meDot.setLatLng(ll);
+ if(center)map.setView(ll,Math.max(map.getZoom(),7));
+}
+$('locate').onclick=()=>{if(spot)map.setView([spot.lat,spot.lon],9);};
+
+// tap a spot: its weather now, and a button to make it the forecast place
+async function pointWeather(lat,lon){
+ lat=+lat.toFixed(2);lon=+lon.toFixed(2);
+ const pop=L.popup({maxWidth:240}).setLatLng([lat,lon]).setContent('<small>Getting the weather</small>').openOn(map);
+ try{
+  const [d,name]=await Promise.all([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,precipitation&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto`).then(r=>r.json()),placeName(lat,lon)]);
+  const c=d.current,day=c.is_day===1,nm=name||`${lat}, ${lon}`;
+  pop.setContent(`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(nm)}</b><br>${Math.round(c.temperature_2m)}°C ${esc(word(c.weather_code,day))}</div>${icon(kindOf(c.weather_code,day),36)}</div><small>Min ${Math.round(d.daily.temperature_2m_min[0])}° Max ${Math.round(d.daily.temperature_2m_max[0])}° · Wind ${Math.round(c.wind_speed_10m)} km/h ${DIR(c.wind_direction_10m)}${c.precipitation>0?` · Rain ${c.precipitation} mm`:''}</small><button type="button" id="usehere">Show forecast here</button>`);
+  const b=document.getElementById('usehere');
+  if(b)b.onclick=()=>{const p={name:nm,area:'',lat,lon};where={mode:'place',...p};saved=[p,...saved.filter(s=>s.name!==p.name)].slice(0,8);store.set('saved',saved);store.set('where',where);map.closePopup();spot=null;showTab(false);history.replaceState(null,'',location.pathname);scrollTo(0,0);load();};
+ }catch{pop.setContent('<small>Couldn\'t get the weather for this spot.</small>');}
+}
+
+// rain radar with a timeline
+let frames=[],frameLayers={},fi=0,playing=null;
+async function loadRadar(){
+ if(frames.length)return showFrame(fi);
+ $('mstatus').textContent='Loading the rain radar';
+ try{
+  const d=await fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json());
+  frames=(d.radar?.past||[]).concat(d.radar?.nowcast||[]).map(f=>({time:f.time,url:d.host+f.path+'/256/{z}/{x}/{y}/2/1_1.png'}));
+  if(!frames.length)throw 0;
+  fi=(d.radar?.past||[]).length-1;$('frame').max=frames.length-1;
+  $('mstatus').textContent='Tap anywhere on the map to see the weather there.';
+  showFrame(fi);
+ }catch{$('radarbar').hidden=true;$('mstatus').textContent="The rain radar isn't available right now. Tap anywhere on the map to see the weather there.";}
+}
+function showFrame(i){
+ if(layer!=='rain'||!frames.length)return;
+ fi=i;$('frame').value=i;$('radarbar').hidden=false;
+ const f=frames[i];
+ if(!frameLayers[i])frameLayers[i]=L.tileLayer(f.url,{opacity:0,maxNativeZoom:7,maxZoom:19,zIndex:300,attribution:'Radar &copy; <a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(map);
+ Object.entries(frameLayers).forEach(([k,l])=>l.setOpacity(+k===i?.8:0));
+ const t=new Date(f.time*1000),mins=Math.round((f.time*1000-Date.now())/60000);
+ $('ftime').textContent=Math.abs(mins)<6?'Now':new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(t).replace(' ','');
+}
+function stopPlay(){clearInterval(playing);playing=null;$('playIcon').setAttribute('d','M7 4l13 8-13 8z');$('play').setAttribute('aria-label','Play rain radar');}
+$('play').onclick=()=>{if(playing)return stopPlay();$('playIcon').setAttribute('d','M6 4h4v16H6zM14 4h4v16h-4z');$('play').setAttribute('aria-label','Pause rain radar');playing=setInterval(()=>showFrame((fi+1)%frames.length),700);};
+$('frame').oninput=e=>{stopPlay();showFrame(+e.target.value);};
+function clearRadar(){stopPlay();Object.values(frameLayers).forEach(l=>map.removeLayer(l));frameLayers={};$('radarbar').hidden=true;}
+
+// wind and temperature: a grid of points over the area in view
+function queueGrid(){clearTimeout(gridTimer);gridTimer=setTimeout(loadGrid,350);}
+async function loadGrid(){
+ if(!map||layer==='rain')return;
+ const seq=++gridSeq,b=map.getBounds(),cols=6,rows=Math.max(5,Math.round(6*map.getSize().y/map.getSize().x)),pts=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const lat=b.getNorth()-(r+.5)*(b.getNorth()-b.getSouth())/rows,lon=b.getWest()+(c+.5)*(b.getEast()-b.getWest())/cols;pts.push([+lat.toFixed(2),+(((lon+540)%360)-180).toFixed(2),lat,lon]);}
+ $('mstatus').textContent='Loading';
+ try{
+  const d=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p=>p[0]).join(',')}&longitude=${pts.map(p=>p[1]).join(',')}&current=temperature_2m,wind_speed_10m,wind_direction_10m`).then(r=>r.json());
+  if(seq!==gridSeq||layer==='rain')return;
+  const list=[].concat(d);gridLayer.clearLayers();
+  list.forEach((p,i)=>{const c=p.current;if(!c)return;const ll=[pts[i][2],pts[i][3]];
+   if(layer==='wind'){const v=c.wind_speed_10m,L2=14+Math.min(v,60)*.45,op=Math.min(1,.45+v/50);
+    gridLayer.addLayer(L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'wx-arrow',iconSize:[60,60],iconAnchor:[30,30],html:`<svg width="60" height="60" viewBox="-30 -30 60 60" style="transform:rotate(${c.wind_direction_10m+180}deg);opacity:${op.toFixed(2)}"><path d="M0 ${L2/2}V${-L2/2+6}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M-5 ${-L2/2+7}L0 ${-L2/2-1}L5 ${-L2/2+7}z" fill="#fff"/></svg><span style="position:absolute;left:0;right:0;top:44px;text-align:center;font:600 11px system-ui;color:#fff;text-shadow:0 1px 2px #000">${Math.round(v)}</span>`})}));}
+   else{const t=Math.round(c.temperature_2m);gridLayer.addLayer(L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'wx-temp',iconSize:[38,22],iconAnchor:[19,11],html:`<span style="background:${tcol(t)}">${t}°</span>`})}));}
+  });
+  $('mstatus').textContent='Tap anywhere on the map to see the weather there.';
+ }catch{if(seq===gridSeq)$('mstatus').textContent="Couldn't load the map data. Check your connection.";}
+}
+
+const KEYS={rain:'<span>Rain radar: light<i class="ramp" style="background:linear-gradient(90deg,#88DDEE,#0099CC,#FFEE00,#FF8800,#FF0000)"></i>heavy</span>',
+ wind:'<span>Arrows point where the wind is blowing, with its speed in km/h.</span>',
+ temp:'<span>Temperature now, in °C.</span>'};
+function setLayer(l){
+ layer=l;store.set('layer',l);
+ document.querySelectorAll('#layers button').forEach(b=>b.setAttribute('aria-selected',b.dataset.l===l));
+ $('key').innerHTML=KEYS[l];
+ if(!map)return;
+ gridLayer.clearLayers();
+ if(l==='rain')loadRadar();else{clearRadar();loadGrid();}
+}
+$('layers').onclick=e=>{const b=e.target.closest('button');if(b)setLayer(b.dataset.l);};
+function loadMap(){if(!map)initMap();else{map.invalidateSize();placeMe(false);}}
 
 // start: show the last forecast at once, then refresh
 const last=store.get('last',null);
 if(last?.d){try{draw(last.d);if(last.name)$('where').textContent=last.name+' now';}catch{}}
-drawLayer();showTab(location.hash==='#map');load();
+setLayer(layer);showTab(location.hash==='#map');load();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 }
 </script>
