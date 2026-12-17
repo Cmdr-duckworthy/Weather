@@ -31,6 +31,10 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="warm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7FD1FF"/><stop offset=".5" stop-color="#FFD15C"/><stop offset="1" stop-color="#FF9A4D"/></linearGradient>
+ <linearGradient id="warmFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD15C" stop-opacity=".28"/><stop offset="1" stop-color="#7FD1FF" stop-opacity="0"/></linearGradient>
+</defs></svg>
 <main>
 <div class="seg" role="tablist" aria-label="View" style="margin-bottom:22px">
  <button id="tabF" role="tab" aria-selected="true" aria-controls="forecast" type="button">Forecast</button>
@@ -73,11 +77,24 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 .h{flex:0 0 56px;scroll-snap-align:start;display:grid;justify-items:center;gap:6px}
 .h small{font-size:13px;color:var(--soft)}
 .h b{font-size:15px;font-weight:600}
-.day{display:grid;grid-template-columns:3.4em 32px 1fr auto auto;align-items:center;gap:8px;height:44px}
+.day{display:grid;grid-template-columns:3.6em 30px 2.6em minmax(0,1fr) 2.4em 3em 14px;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;font:inherit;color:inherit;text-align:left;background:none;border:0;border-top:1px solid var(--line);cursor:pointer}
+.day:first-child{border-top:0}
 .day b{font-weight:600}
-.day .lo{color:var(--soft);width:2.6em;text-align:right}
-.day .hi{font-weight:600;width:3em;text-align:right}
+.day .lo{color:var(--soft);text-align:right}
+.day .hi{font-weight:600;text-align:right}
 .day .p{font-size:13px;color:#9AD8FF;font-weight:600}
+.day .spark{width:100%;height:24px;display:block}
+.day .chev{transition:transform .2s;opacity:.6}
+.day[aria-expanded=true] .chev{transform:rotate(90deg)}
+.dd{padding:4px 0 16px}
+.dd .big{width:100%;height:auto;display:block;margin:2px 0 12px}
+.dd .big text{font:11px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;fill:#FFFFFFB3}
+.dd .big .v{font-weight:700;fill:#fff;font-size:12px}
+.dd dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:0}
+.dd dt{font-size:13px;color:var(--soft)}
+.dd dd{margin:2px 0 0;font-weight:600}
+.dd dd small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.dd .sum{margin:0 0 10px;font-size:15px}
 </style>
 <div class="now">
  <div>
@@ -97,7 +114,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
  <div class="hours" id="hours"></div>
 </section>
 <section aria-labelledby="dT">
- <h2 id="dT">Next days</h2>
+ <h2 id="dT">Next 8 days</h2>
  <div id="days"></div>
  <p class="note" id="status"></p>
 </section>
@@ -204,7 +221,7 @@ async function load(){
 }
 
 async function forecast(lat,lon){
- const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,is_day,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=8&timezone=auto&timeformat=unixtime`;
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,is_day,precipitation_probability,precipitation,relative_humidity_2m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,precipitation_hours,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset&forecast_days=8&timezone=auto&timeformat=unixtime`;
  const r=await fetch(u);if(!r.ok)throw new Error('http');const d=await r.json();
  store.set('last',{d,name:spot?.name||''});draw(d);
 }
@@ -218,8 +235,50 @@ function draw(d){
  const nowS=Date.now()/1000,H=d.hourly,hr=new Intl.DateTimeFormat(undefined,{hour:'numeric',timeZone:zone});
  const idx=H.time.map((t,i)=>i).filter(i=>H.time[i]>nowS).slice(0,24);
  $('hours').innerHTML=idx.map(i=>{const p=H.precipitation_probability?.[i];return `<div class="h"><small>${esc(hr.format(new Date(H.time[i]*1000)).replace(' ',''))}</small>${icon(kindOf(H.weather_code[i],H.is_day[i]===1),24)}<b class="num">${Math.round(H.temperature_2m[i])}°</b></div>`;}).join('');
- const D=d.daily,wd=new Intl.DateTimeFormat(undefined,{weekday:'short',timeZone:zone});
- $('days').innerHTML=D.time.slice(1).map((t,j)=>{const i=j+1,p=D.precipitation_probability_max?.[i];return `<div class="day"><b>${esc(wd.format(new Date(t*1000+43200000)))}</b>${icon(kindOf(D.weather_code[i],true),24)}<span class="p">${p>=30?p+'%':''}</span><span class="lo num">${Math.round(D.temperature_2m_min[i])}°</span><span class="hi num">${Math.round(D.temperature_2m_max[i])}°C</span></div>`;}).join('');
+ drawDays(d);
+}
+
+// next days: a row per day with a small temperature curve; tap a row for its details
+let openDay=null;
+const hoursOf=(d,i)=>{const s=d.daily.time[i],e=d.daily.time[i+1]??s+86400;return d.hourly.time.map((t,k)=>k).filter(k=>d.hourly.time[k]>=s&&d.hourly.time[k]<e);};
+const uvWord=u=>u<3?'Low':u<6?'Moderate':u<8?'High':u<11?'Very high':'Extreme';
+function drawDays(d){
+ const D=d.daily,zone=d.timezone,wd=new Intl.DateTimeFormat(undefined,{weekday:'short',timeZone:zone});
+ const all=d.hourly.temperature_2m,lo=Math.min(...D.temperature_2m_min),hi=Math.max(...D.temperature_2m_max),span=Math.max(1,hi-lo);
+ if(openDay!=null&&openDay>=D.time.length)openDay=null;
+ $('days').innerHTML=D.time.map((t,i)=>{
+  const p=D.precipitation_probability_max?.[i],ks=hoursOf(d,i);
+  const line=ks.length>1?ks.map((k,j)=>`${(j/(ks.length-1)*100).toFixed(1)},${(21-(all[k]-lo)/span*18).toFixed(1)}`).join(' '):'';
+  const open=openDay===i;
+  return `<button type="button" class="day" data-i="${i}" aria-expanded="${open}" aria-controls="dd${i}"><b>${i?esc(wd.format(new Date(t*1000+43200000))):'Today'}</b>${icon(kindOf(D.weather_code[i],true),24)}<span class="p">${p>=30?p+'%':''}</span><svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${line?`<polyline points="${line}" fill="none" stroke="url(#warm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`:''}</svg><span class="lo num">${Math.round(D.temperature_2m_min[i])}°</span><span class="hi num">${Math.round(D.temperature_2m_max[i])}°C</span><svg class="chev" width="10" height="14" viewBox="0 0 10 14" aria-hidden="true"><path d="M2 2l5 5-5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>${open?`<div class="dd" id="dd${i}">${dayDetail(d,i)}</div>`:''}`;
+ }).join('');
+}
+$('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;const i=+b.dataset.i;openDay=openDay===i?null:i;const d=store.get('last',null)?.d;if(d)drawDays(d);const nb=document.querySelector(`.day[data-i="${i}"]`);if(openDay===i&&nb)nb.scrollIntoView({block:'nearest',behavior:'smooth'});};
+
+function dayDetail(d,i){
+ const D=d.daily,H=d.hourly,zone=d.timezone,ks=hoursOf(d,i);if(ks.length<2)return '<p class="note">No hourly data for this day yet.</p>';
+ const tf=new Intl.DateTimeFormat(undefined,{hour:'numeric',timeZone:zone}),cf=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',timeZone:zone});
+ const T=ks.map(k=>H.temperature_2m[k]),P=ks.map(k=>H.precipitation_probability?.[k]??0),n=ks.length;
+ const tlo=Math.min(...T),thi=Math.max(...T),sp=Math.max(1,thi-tlo),W=320,x=j=>8+j/(n-1)*(W-16),y=t=>16+(1-(t-tlo)/sp)*58;
+ const pts=T.map((t,j)=>`${x(j).toFixed(1)},${y(t).toFixed(1)}`).join(' ');
+ const iMax=T.indexOf(thi),iMin=T.indexOf(tlo),nowS=Date.now()/1000;
+ const nowJ=ks.findIndex(k=>H.time[k]>nowS);
+ const bars=P.map((p,j)=>p>0?`<rect x="${(x(j)-4).toFixed(1)}" y="${(104-p*.2).toFixed(1)}" width="8" height="${(p*.2).toFixed(1)}" rx="1.5" fill="#9AD8FF" opacity=".75"/>`:'').join('');
+ const ticks=ks.map((k,j)=>{const h=+new Intl.DateTimeFormat('en-GB',{hour:'numeric',hourCycle:'h23',timeZone:zone}).format(new Date(H.time[k]*1000));return h%6===0?`<text x="${x(j).toFixed(1)}" y="120" text-anchor="${x(j)<24?'start':x(j)>W-24?'end':'middle'}">${esc(tf.format(new Date(H.time[k]*1000)).replace(' ',''))}</text>`:'';}).join('');
+ const lab=(j,t,above)=>`<circle cx="${x(j).toFixed(1)}" cy="${y(t).toFixed(1)}" r="3.5" fill="#fff"/><text class="v" x="${Math.min(W-14,Math.max(14,x(j))).toFixed(1)}" y="${(y(t)+(above?-8:16)).toFixed(1)}" text-anchor="middle">${Math.round(t)}°</text>`;
+ const graph=`<svg class="big" viewBox="0 0 ${W} 124" role="img" aria-label="Temperature from ${Math.round(tlo)} to ${Math.round(thi)} degrees, with rain chance bars"><path d="M${x(0)},${y(T[0])} L${pts.split(' ').join(' L')} L${x(n-1)},80 L${x(0)},80Z" fill="url(#warmFill)"/><polyline points="${pts}" fill="none" stroke="url(#warm)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${i===0&&nowJ>0?`<line x1="${x(nowJ-1).toFixed(1)}" x2="${x(nowJ-1).toFixed(1)}" y1="8" y2="106" stroke="#fff" stroke-opacity=".35" stroke-dasharray="3 3"/>`:''}${lab(iMax,thi,true)}${iMin!==iMax?lab(iMin,tlo,false):''}<line x1="8" x2="${W-8}" y1="104.5" y2="104.5" stroke="#FFFFFF26"/>${bars}${ticks}</svg>`;
+ const r=(D.precipitation_sum?.[i]??0),hum=ks.map(k=>H.relative_humidity_2m?.[k]).filter(v=>v!=null),avgH=hum.length?Math.round(hum.reduce((a,b)=>a+b,0)/hum.length):null;
+ const uv=D.uv_index_max?.[i],gust=D.wind_gusts_10m_max?.[i],wind=D.wind_speed_10m_max?.[i],dir=D.wind_direction_10m_dominant?.[i];
+ const rise=D.sunrise?.[i],set=D.sunset?.[i],rainH=P.reduce((m,p,j)=>p>m.p?{p,j}:m,{p:-1,j:0});
+ const cell=(t,v,s='')=>v==null||v===''?'':`<div><dt>${t}</dt><dd>${v}${s?`<small>${s}</small>`:''}</dd></div>`;
+ return `<p class="sum">${esc(word(D.weather_code[i],true))}. High ${Math.round(D.temperature_2m_max[i])}°C, low ${Math.round(D.temperature_2m_min[i])}°C.${(D.precipitation_probability_max?.[i]??0)>=30?` Rain most likely around ${esc(tf.format(new Date(H.time[ks[rainH.j]]*1000)).replace(' ',''))}.`:''}</p>${graph}<dl>`
+  +cell('Feels like',D.apparent_temperature_max?`${Math.round(D.apparent_temperature_max[i])}° / ${Math.round(D.apparent_temperature_min[i])}°`:null,'Highest and lowest')
+  +cell('Rain',`${r.toFixed(1)} mm`,`${D.precipitation_probability_max?.[i]??0}% chance${D.precipitation_hours?.[i]?`, about ${Math.round(D.precipitation_hours[i])} h`:''}`)
+  +cell('UV index',uv==null?null:`${Math.round(uv)} ${uvWord(uv)}`,uv>=3?'Sun protection needed':'')
+  +cell('Wind',wind==null?null:`${Math.round(wind)} km/h ${dir!=null?DIR(dir):''}`,gust!=null?`Gusts up to ${Math.round(gust)} km/h`:'')
+  +cell('Humidity',avgH==null?null:`${avgH}%`,'Average')
+  +cell('Sun',rise?`${esc(cf.format(new Date(rise*1000)).replace(' ',''))} to ${esc(cf.format(new Date(set*1000)).replace(' ',''))}`:null,'Sunrise to sunset')
+  +'</dl>';
 }
 
 // place picker
