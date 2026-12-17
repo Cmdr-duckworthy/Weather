@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2C2C2E">
+<meta name="theme-color" content="#1C1C1E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Weather">
@@ -13,21 +13,21 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{color-scheme:dark;--bg:#2C2C2E;--ink:#fff;--soft:#FFFFFFB3;--line:#FFFFFF26;--field:#FFFFFF1A;--ease:cubic-bezier(.2,.9,.25,1)}
+:root{color-scheme:dark;--bg:#1C1C1E;--surface:#2C2C2E;--raise:#3A3A3C;--edge:#FFFFFF14;--lift:inset 0 1px 0 #FFFFFF12,0 1px 2px #00000066,0 10px 24px -12px #000000B3;--ink:#fff;--soft:#FFFFFFB3;--line:#FFFFFF26;--field:#FFFFFF1A;--ease:cubic-bezier(.2,.9,.25,1)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 main{max-width:520px;margin:0 auto;padding:0 20px calc(28px + env(safe-area-inset-bottom))}
-h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0 0 12px}
-section{border-top:1px solid var(--line);padding:18px 0}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:0 0 12px}
+section{background:var(--surface);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--lift);padding:16px 18px;margin:0 0 14px}
 [hidden]{display:none!important}
 .num{font-variant-numeric:tabular-nums}
 button{font-family:inherit;touch-action:manipulation}
 /* frosted tab bar: content scrolls under it; a soft edge shows only once something is underneath */
-.topbar{position:sticky;top:0;z-index:1000;margin:0 -20px 22px;padding:calc(10px + env(safe-area-inset-top)) 20px 10px;background:#2C2C2EB8;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);transition:box-shadow .25s}
-.topbar.edge{box-shadow:0 1px 0 #FFFFFF14,0 8px 16px -12px #000}
+.topbar{position:sticky;top:0;z-index:1000;margin:0 -20px 22px;padding:calc(10px + env(safe-area-inset-top)) 20px 10px;background:#1C1C1EB8;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);transition:box-shadow .25s}
+.topbar.edge{box-shadow:0 1px 0 #FFFFFF10,0 10px 20px -14px #000}
 /* segmented control with a thumb that slides to the chosen option */
-.seg{position:relative;display:flex;gap:4px;padding:3px;border-radius:9px;background:var(--field)}
-.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px - (var(--n) - 1) * 4px) / var(--n));border-radius:7px;background:#FFFFFF33;box-shadow:0 1px 3px #0000004D;transform:translateX(calc(var(--i,0) * (100% + 4px)));transition:transform .32s var(--ease)}
+.seg{position:relative;display:flex;gap:4px;padding:3px;border-radius:10px;background:#00000059;box-shadow:inset 0 1px 2px #00000080,0 1px 0 #FFFFFF0F}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px - (var(--n) - 1) * 4px) / var(--n));border-radius:8px;background:#636366;box-shadow:inset 0 1px 0 #FFFFFF26,0 2px 4px #00000066;transform:translateX(calc(var(--i,0) * (100% + 4px)));transition:transform .32s var(--ease)}
 .seg button{position:relative;flex:1;font-size:15px;font-weight:600;color:var(--soft);background:none;border:0;border-radius:7px;height:36px;cursor:pointer;transition:color .2s}
 .seg button[aria-selected=true]{color:var(--ink)}
 /* feedback on press, not on release */
@@ -54,8 +54,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 <style>
 .placebar{display:flex;align-items:center;gap:10px}
 .where{color:var(--soft);font-size:15px;margin:0;flex:1}
-.change{font-size:15px;font-weight:600;color:var(--ink);background:var(--field);border:0;border-radius:8px;height:32px;padding:0 12px;cursor:pointer}
-#picker{margin:12px 0 4px;padding:14px;border-radius:12px;background:var(--field)}
+.change{font-size:15px;font-weight:600;color:var(--ink);background:var(--raise);border:1px solid var(--edge);box-shadow:inset 0 1px 0 #FFFFFF14,0 1px 2px #0000004D;border-radius:8px;height:32px;padding:0 12px;cursor:pointer}
+#picker{margin:12px 0 4px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--edge);box-shadow:var(--lift)}
 #picker input{width:100%;font:16px/1 inherit;font-family:inherit;color:var(--ink);background:#00000033;border:1px solid var(--line);border-radius:8px;height:44px;padding:0 12px}
 #picker ul{list-style:none;margin:8px 0 0;padding:0}
 #picker li button{width:100%;text-align:left;font-size:16px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);min-height:44px;padding:8px 2px;cursor:pointer}
@@ -74,11 +74,11 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 
 <div id="forecast" role="tabpanel" aria-labelledby="tabF">
 <style>
-.now{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 20px}
+.now{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 20px 22px;margin:14px 0;border-radius:18px;border:1px solid var(--edge);background:linear-gradient(180deg,#3A3A3C,#2C2C2E);box-shadow:var(--lift)}
 #sky{flex:none;padding-right:4px}
 .cond{font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.015em;margin:0}
 .temp{font-size:76px;font-weight:200;line-height:1;letter-spacing:-.035em;margin:8px 0 0 -3px}
-.stats{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
+.stats{list-style:none;margin:0 0 14px;padding:16px 18px;display:grid;gap:10px;background:var(--surface);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--lift)}
 .stats li::before{content:"• "}
 .stats b{font-weight:700}
 .sun{display:flex;align-items:center;gap:14px;margin:-6px 0 22px}
@@ -87,13 +87,14 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 .stats .gap{display:inline-block;width:16px}
 .hours{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .hours::-webkit-scrollbar{display:none}
-.h{flex:0 0 56px;scroll-snap-align:start;display:grid;justify-items:center;gap:4px}
+.h{flex:0 0 56px;padding:8px 0;border-radius:12px;scroll-snap-align:start;display:grid;justify-items:center;gap:4px}
 .h small{font-size:13px;color:var(--soft)}
 .h small.hnow{color:var(--ink);font-weight:600}
+.h:first-child{background:var(--raise);box-shadow:inset 0 1px 0 #FFFFFF14}
 .h i{font-size:11px;line-height:14px;font-weight:600;font-style:normal;color:#9AD8FF;height:14px}
 .h b{font-size:15px;font-weight:600}
 .day{display:grid;grid-template-columns:3.6em 30px 2.6em minmax(0,1fr) 2.4em 3em 14px;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;font:inherit;color:inherit;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;cursor:pointer;transition:background-color .25s}
-.day:active{background:#FFFFFF12;transition:none}
+.day:active{background:#FFFFFF0D;transition:none}
 .day:first-child{border-top:0}
 .day b{font-weight:600}
 .day .lo{color:var(--soft);text-align:right}
@@ -146,7 +147,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 
 <div id="mapview" role="tabpanel" aria-labelledby="tabM" hidden>
 <style>
-#mapwrap{position:relative;z-index:0;margin:16px 0 10px;border-radius:12px;overflow:hidden;background:#1d1d1f;height:max(360px,calc(100svh - 330px))}
+#mapwrap{position:relative;z-index:0;margin:16px 0 12px;border-radius:16px;overflow:hidden;border:1px solid var(--edge);box-shadow:var(--lift);background:#1d1d1f;height:max(360px,calc(100svh - 330px))}
 #map{position:absolute;inset:0;background:#1d1d1f}
 .leaflet-container{font:inherit;background:#1d1d1f}
 .basemap{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.45)}
@@ -163,11 +164,11 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 #locate{position:absolute;right:10px;bottom:30px;z-index:500;width:40px;height:40px;border:0;border-radius:8px;background:#3A3A3C;box-shadow:0 1px 4px #00000080;cursor:pointer;display:grid;place-items:center}
 .wx-arrow,.wx-temp{background:none;border:0}
 .wx-temp span{display:block;font:700 13px/22px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#1c1c1e;text-align:center;border-radius:6px;box-shadow:0 1px 3px #00000066}
-.radarbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
-.radarbar button{flex:none;width:40px;height:40px;border:0;border-radius:8px;background:var(--field);color:#fff;cursor:pointer;display:grid;place-items:center}
+.radarbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px 14px 8px 8px;background:var(--surface);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--lift)}
+.radarbar button{flex:none;width:40px;height:40px;border:0;border-radius:8px;background:var(--raise);box-shadow:inset 0 1px 0 #FFFFFF14;color:#fff;cursor:pointer;display:grid;place-items:center}
 .radarbar input{flex:1;accent-color:#FFD15C;height:40px}
 .radarbar span{flex:none;font-size:15px;font-weight:600;min-width:5.2em;text-align:right;font-variant-numeric:tabular-nums}
-.key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;color:var(--soft);margin:0}
+.key{padding:0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;color:var(--soft);margin:0}
 .key .ramp{display:inline-block;width:120px;height:8px;border-radius:4px;vertical-align:middle;margin:0 8px}
 </style>
 <div class="seg" role="tablist" aria-label="Map layer" id="layers" style="margin-top:18px;--n:3">
