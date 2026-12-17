@@ -125,6 +125,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:1
 #mapwrap{position:relative;margin:16px 0 10px;border-radius:12px;overflow:hidden;background:#1d1d1f;height:max(360px,calc(100svh - 330px))}
 #map{position:absolute;inset:0;background:#1d1d1f}
 .leaflet-container{font:inherit;background:#1d1d1f}
+.basemap{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.85) saturate(.45)}
 .leaflet-control-attribution{background:#000000A6!important;color:#FFFFFFB3!important;font-size:10px}
 .leaflet-control-attribution a{color:#FFFFFFD9!important}
 .leaflet-bar a,.leaflet-bar a:hover{background:#3A3A3C;color:#fff;border-bottom-color:#FFFFFF26}
@@ -297,7 +298,7 @@ function initMap(){
  if(map||!window.L)return;
  const start=spot?[spot.lat,spot.lon]:[-27,134],z=spot?8:4;
  map=L.map('map',{center:start,zoom:z,minZoom:3,maxZoom:12,zoomControl:true,attributionControl:true,worldCopyJump:true});
- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'basemap',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
  gridLayer=L.layerGroup().addTo(map);
  map.on('moveend',()=>{if(layer!=='rain')queueGrid();});
  map.on('click',e=>pointWeather(e.latlng.lat,e.latlng.lng));

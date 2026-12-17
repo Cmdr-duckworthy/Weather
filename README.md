@@ -8,4 +8,4 @@ A minimal weather site that follows your location.
 
 Live at https://s1xinch.github.io/Weather/
 
-Weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Rain radar by RainViewer. Town names by BigDataCloud. Map by Leaflet, OpenStreetMap and CARTO.
+Weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Rain radar by RainViewer. Town names by BigDataCloud. Map by Leaflet and OpenStreetMap.
